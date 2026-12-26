@@ -50,13 +50,39 @@ jobs:
       - name: Prebuild Android (Expo)
         run: npx expo prebuild --platform android
 
-      - name: Fix compileSdkVersion in root build.gradle
+      - name: Override root build.gradle with compileSdkVersion
         run: |
-          if ! grep -q "compileSdkVersion = 34" android/build.gradle; then
-            sed -i '/^ext {/a\    compileSdkVersion = 34' android/build.gradle
-            sed -i '/^    compileSdkVersion = 34/a\    targetSdkVersion = 34' android/build.gradle
-          fi
-          # Fix node_modules build.gradle files
+          cat > android/build.gradle << 'GRADLE_EOF'
+buildscript {
+    ext {
+        compileSdkVersion = 34
+        targetSdkVersion = 34
+    }
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath("com.android.tools.build:gradle:8.1.0")
+        classpath("org.jetbrains.kotlin:kotlin-gradle-plugin:1.8.20")
+    }
+}
+allprojects {
+    repositories {
+        mavenLocal()
+        maven {
+            url "https://maven.google.com"
+        }
+        google()
+        mavenCentral()
+    }
+}
+GRADLE_EOF
+          echo "=== Updated android/build.gradle ==="
+          cat android/build.gradle
+
+      - name: Fix node_modules build.gradle files
+        run: |
           find node_modules -name "build.gradle" -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
           find node_modules -name "build.gradle" -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
 
