@@ -50,11 +50,19 @@ jobs:
       - name: Prebuild Android (Expo)
         run: npx expo prebuild --platform android
 
-      - name: Fix compileSdkVersion in generated build files
+      - name: Fix compileSdkVersion in all Gradle build files
         run: |
+          # Fix android/app/build.gradle
           sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' android/app/build.gradle
           sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' android/app/build.gradle
-          grep -n "compileSdkVersion" android/app/build.gradle || true
+          # Fix android/build.gradle (add ext block if missing)
+          sed -i '/ext {/a\        compileSdkVersion = 34
+        targetSdkVersion = 34' android/build.gradle
+          # Fix node_modules build.gradle files
+          find node_modules -name "build.gradle" -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
+          find node_modules -name "build.gradle" -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
+          echo "=== Patched build.gradle files ==="
+          grep -rn "compileSdkVersion" android/ node_modules/expo-modules-core/android/build.gradle 2>/dev/null | head -10
 
       - name: Assemble debug APK
         run: cd android && ./gradlew assembleDebug
