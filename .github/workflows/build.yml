@@ -50,14 +50,30 @@ jobs:
       - name: Prebuild Android (Expo)
         run: npx expo prebuild --platform android
 
-      - name: Fix compileSdkVersion in Gradle files
+      - name: Fix compileSdkVersion in all Gradle files
         run: |
-          find . -name "build.gradle" -type f -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
-          find . -name "build.gradle" -type f -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
-          # Add compileSdkVersion to root build.gradle ext block if not present
-          if ! grep -q "compileSdkVersion" android/build.gradle; then
-            sed -i '/ext {/a\    compileSdkVersion = 34\n    targetSdkVersion = 34' android/build.gradle
-          fi
+          node -e "
+            const fs = require('fs');
+            const path = require('path');
+            function fixGradle(dir) {
+              if (!fs.existsSync(dir)) return;
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) fixGradle(full);
+                else if (entry.name === 'build.gradle' && full.includes('android')) {
+                  let content = fs.readFileSync(full, 'utf8');
+                  content = content.replace(/compileSdkVersion rootProject\.ext\.compileSdkVersion/g, 'compileSdkVersion 34');
+                  content = content.replace(/targetSdkVersion rootProject\.ext\.targetSdkVersion/g, 'targetSdkVersion 34');
+                  if (!content.includes('compileSdkVersion')) {
+                    content = content.replace(/android\s*\{/, 'android {\\n        compileSdkVersion 34\\n        targetSdkVersion 34');
+                  }
+                  fs.writeFileSync(full, content);
+                }
+              }
+            }
+            fixGradle('android');
+            fixGradle('node_modules');
+          "
 
       - name: Assemble debug APK
         run: cd android && ./gradlew assembleDebug
