@@ -50,19 +50,14 @@ jobs:
       - name: Prebuild Android (Expo)
         run: npx expo prebuild --platform android
 
-      - name: Fix compileSdkVersion in all Gradle build files
+      - name: Fix compileSdkVersion in Gradle files
         run: |
-          # Fix android/app/build.gradle
-          sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' android/app/build.gradle
-          sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' android/app/build.gradle
-          # Fix android/build.gradle (add ext block if missing)
-          sed -i '/ext {/a\        compileSdkVersion = 34
-        targetSdkVersion = 34' android/build.gradle
-          # Fix node_modules build.gradle files
-          find node_modules -name "build.gradle" -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
-          find node_modules -name "build.gradle" -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
-          echo "=== Patched build.gradle files ==="
-          grep -rn "compileSdkVersion" android/ node_modules/expo-modules-core/android/build.gradle 2>/dev/null | head -10
+          find . -name "build.gradle" -type f -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
+          find . -name "build.gradle" -type f -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
+          # Add compileSdkVersion to root build.gradle ext block if not present
+          if ! grep -q "compileSdkVersion" android/build.gradle; then
+            sed -i '/ext {/a\    compileSdkVersion = 34\n    targetSdkVersion = 34' android/build.gradle
+          fi
 
       - name: Assemble debug APK
         run: cd android && ./gradlew assembleDebug
