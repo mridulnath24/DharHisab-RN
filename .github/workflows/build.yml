@@ -50,6 +50,12 @@ jobs:
       - name: Prebuild Android (Expo)
         run: npx expo prebuild --platform android
 
+      - name: Fix compileSdkVersion in generated build files
+        run: |
+          sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' android/app/build.gradle
+          sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' android/app/build.gradle
+          grep -n "compileSdkVersion" android/app/build.gradle || true
+
       - name: Assemble debug APK
         run: cd android && ./gradlew assembleDebug
 
