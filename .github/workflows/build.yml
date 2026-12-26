@@ -56,7 +56,8 @@ jobs:
           sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' android/app/build.gradle
           sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' android/app/build.gradle
           # Fix android/build.gradle (add ext block if missing)
-          sed -i '/ext {/a\\        compileSdkVersion = 34\n        targetSdkVersion = 34' android/build.gradle
+          sed -i '/ext {/a\        compileSdkVersion = 34
+        targetSdkVersion = 34' android/build.gradle
           # Fix node_modules build.gradle files
           find node_modules -name "build.gradle" -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
           find node_modules -name "build.gradle" -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
