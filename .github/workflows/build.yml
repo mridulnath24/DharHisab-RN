@@ -47,18 +47,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
-      - name: Prebuild Android (Expo)
-        run: npx expo prebuild --platform android
+      - name: Install expo-build-properties
+        run: npx expo install expo-build-properties
 
-      - name: Fix compileSdkVersion in root build.gradle
-        run: |
-          if ! grep -q "compileSdkVersion = 34" android/build.gradle; then
-            sed -i '/^ext {/a\    compileSdkVersion = 34' android/build.gradle
-            sed -i '/^    compileSdkVersion = 34/a\    targetSdkVersion = 34' android/build.gradle
-          fi
-          # Fix node_modules build.gradle files
-          find node_modules -name "build.gradle" -exec sed -i 's/compileSdkVersion rootProject.ext.compileSdkVersion/compileSdkVersion 34/g' {} +
-          find node_modules -name "build.gradle" -exec sed -i 's/targetSdkVersion rootProject.ext.targetSdkVersion/targetSdkVersion 34/g' {} +
+      - name: Prebuild Android (Expo)
+        run: npx expo prebuild --platform android --clean
 
       - name: Assemble debug APK
         run: cd android && ./gradlew assembleDebug
